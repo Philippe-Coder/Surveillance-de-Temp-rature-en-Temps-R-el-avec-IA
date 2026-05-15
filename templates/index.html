@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Graphique Température MQTT</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            text-align: center;
+        }
+        canvas {
+            max-width: 700px;
+            margin: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Température IoT en Temps Réel</h1>
+    <canvas id="temperatureChart" width="600" height="400"></canvas>
+    <h3>Alertes</h3>
+    <ul id="alertList"></ul>
+
+    <script>
+        const ctx = document.getElementById('temperatureChart').getContext('2d');
+        const temperatureChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [], // timestamps ou index
+                datasets: [{
+                    label: 'Température (°C)',
+                    data: [],
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                animation: false,
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Mesure' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Température (°C)' }
+                    }
+                }
+            }
+        });
+
+        async function updateChart() {
+            const response = await fetch('/temperature');
+            const data = await response.json();
+
+            temperatureChart.data.labels = data.data.map((_, i) => `#${i + 1}`);
+            temperatureChart.data.datasets[0].data = data.data;
+            temperatureChart.update();
+        }
+
+        setInterval(updateChart, 5000);
+        window.onload = updateChart;
+    </script>
+
+    function updateAlerts() {
+    fetch('/alerts')
+        .then(response => response.json())
+        .then(data => {
+            const alertList = document.getElementById('alertList');
+            alertList.innerHTML = '';
+            data.alerts.forEach(alert => {
+                const li = document.createElement('li');
+                li.textContent = alert;
+                li.style.color = "red";
+                alertList.appendChild(li);
+            });
+        });
+}
+
+setInterval(() => {
+    updateChart();
+    updateAlerts();
+}, 2000);
+
+</body>
+</html>
